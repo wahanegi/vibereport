@@ -135,6 +135,58 @@ RSpec.describe TimePeriod, type: :model do
     end
   end
 
+  describe '.create_time_period with day names from ENV' do
+    include ActiveSupport::Testing::TimeHelpers
+
+    let(:wednesday) { Date.new(2026, 12, 23) }
+
+    around { |example| travel_to(wednesday) { example.run } }
+
+    before do
+      TimePeriod.destroy_all
+      stub_const('ENV', ENV.to_hash.merge('START_WEEK_DAY' => start_week_day, 'DAY_TO_SEND_INVITES' => day_to_send_invites))
+    end
+
+    let(:start_week_day) { 'monday' }
+    let(:day_to_send_invites) { 'friday' }
+
+    ['Friday', 'FRIDAY', ' friday '].each do |value|
+      context "when DAY_TO_SEND_INVITES is #{value.inspect}" do
+        let(:day_to_send_invites) { value }
+
+        it 'sets due_date to the Friday of the period' do
+          expect(TimePeriod.create_time_period.due_date).to eq(Date.new(2026, 12, 25))
+        end
+      end
+    end
+
+    ['Tuesday', 'TUESDAY', ' tuesday '].each do |value|
+      context "when START_WEEK_DAY is #{value.inspect}" do
+        let(:start_week_day) { value }
+
+        it 'starts the period on Tuesday' do
+          time_period = TimePeriod.create_time_period
+
+          expect(time_period.start_date).to eq(Date.new(2026, 12, 22))
+          expect(time_period.end_date).to eq(Date.new(2026, 12, 28))
+          expect(time_period.due_date).to eq(Date.new(2026, 12, 25))
+        end
+      end
+    end
+
+    context 'when the day names are blank' do
+      let(:start_week_day) { ' ' }
+      let(:day_to_send_invites) { '' }
+
+      it 'falls back to Monday and Friday' do
+        time_period = TimePeriod.create_time_period
+
+        expect(time_period.start_date).to eq(Date.new(2026, 12, 21))
+        expect(time_period.due_date).to eq(Date.new(2026, 12, 25))
+      end
+    end
+  end
+
   describe '.overdue_after_forced_date' do
     include ActiveSupport::Testing::TimeHelpers
 
