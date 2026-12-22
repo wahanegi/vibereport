@@ -63,11 +63,17 @@ class TimePeriod < ApplicationRecord
     end
 
     def day_that_week_starts
-      ENV['START_WEEK_DAY']&.to_sym || :monday
+      day_name_from_env('START_WEEK_DAY') || :monday
     end
 
     def day_to_send_invites
-      ENV['DAY_TO_SEND_INVITES']&.to_sym || :friday
+      day_name_from_env('DAY_TO_SEND_INVITES') || :friday
+    end
+
+    private
+
+    def day_name_from_env(key)
+      ENV[key].to_s.strip.downcase.presence&.to_sym
     end
   end
 

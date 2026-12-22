@@ -26,6 +26,25 @@ RSpec.describe UserEmailMailer, type: :mailer do
 
       expect(mail.body.encoded).not_to include('time_period_id=')
     end
+
+    context 'when the time period was created with a capitalised DAY_TO_SEND_INVITES' do
+      include ActiveSupport::Testing::TimeHelpers
+
+      let(:time_period) { TimePeriod.create_time_period }
+
+      around { |example| travel_to(Date.new(2026, 12, 23)) { example.run } }
+
+      before do
+        TimePeriod.destroy_all
+        stub_const('ENV', ENV.to_hash.merge('START_WEEK_DAY' => 'Monday', 'DAY_TO_SEND_INVITES' => 'Friday'))
+      end
+
+      it 'includes the complete-by date' do
+        mail.deliver_now
+
+        expect(mail.body.encoded).to include(Date.new(2026, 12, 25).strftime(DateFormats::MONTH_DAY))
+      end
+    end
   end
 
   describe '#send_reminder' do
@@ -76,6 +95,22 @@ RSpec.describe UserEmailMailer, type: :mailer do
       mail.deliver_now
 
       expect(mail.body.encoded).not_to include('user_id=')
+    end
+
+    it 'includes the fun question' do
+      mail.deliver_now
+
+      expect(mail.body.encoded).to include(fun_question.question_body)
+    end
+  end
+
+  describe '#auto_remind_checkin without a fun question' do
+    let(:mail) { described_class.auto_remind_checkin(user, time_period) }
+
+    it 'is sent without the fun question line' do
+      expect { mail.deliver_now }.to change { ActionMailer::Base.deliveries.count }.by(1)
+      expect(mail.body.encoded).to include('token=')
+      expect(mail.body.encoded).not_to include('Your team members responded')
     end
   end
 

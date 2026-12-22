@@ -1,15 +1,23 @@
 class RemindCheckInEmailWorker
-  attr_reader :users, :time_period
+  attr_reader :users
 
   def initialize
     @users = User.opt_in
-    @time_period = TimePeriod.current
   end
 
   def run_notification
     return unless Date.current.strftime(DateFormats::DAY_NAME_FULL).casecmp?(ENV['DAY_TO_SEND_FINAL_REMINDER'] || '')
 
+    if time_period.nil?
+      Rails.logger.warn('RemindCheckInEmailWorker: no current time period, reminders were not sent')
+      return
+    end
+
     send_reminder_emails!
+  end
+
+  def time_period
+    @time_period ||= TimePeriod.find_or_create_time_period
   end
 
   private
