@@ -100,7 +100,7 @@ RSpec.describe UserEmailMailer, type: :mailer do
     it 'includes the fun question' do
       mail.deliver_now
 
-      expect(mail.body.encoded).to include(fun_question.question_body)
+      expect(mail.body.encoded).to include('text-shoutout mt-37 italic').and include(fun_question.question_body)
     end
   end
 
@@ -110,7 +110,7 @@ RSpec.describe UserEmailMailer, type: :mailer do
     it 'is sent without the fun question line' do
       expect { mail.deliver_now }.to change { ActionMailer::Base.deliveries.count }.by(1)
       expect(mail.body.encoded).to include('token=')
-      expect(mail.body.encoded).not_to include('Your team members responded')
+      expect(mail.body.encoded).not_to include('text-shoutout mt-37 italic')
     end
   end
 
